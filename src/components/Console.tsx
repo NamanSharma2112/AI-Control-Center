@@ -186,7 +186,7 @@ export function Console({
           >
             {tab === 'agents' &&
               (agents.length === 0 ? (
-                <Empty>No agents running. Start Claude Code or Codex and it appears here.</Empty>
+                <Empty>No agents running. Start Claude Code, Codex or Gemini CLI and it appears here.</Empty>
               ) : (
                 <div
                   role="radiogroup"

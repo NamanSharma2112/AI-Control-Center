@@ -4,7 +4,7 @@ import { Bell, Check, CircleDashed, MousePointer2, ShieldCheck } from 'lucide-re
 import { isPermissionGranted, requestPermission } from '@tauri-apps/plugin-notification';
 import { useApp } from '@/store/app';
 import { useSettings } from '@/store/settings';
-import { CLI_PROVIDERS, PROVIDER_IDS } from '@/providers/registry';
+import { CLI_PROVIDERS, HOOK_PROVIDERS, PROVIDER_IDS } from '@/providers/registry';
 import { BrowserConnect } from './Connections';
 import { CATEGORIES } from '@/lib/categories';
 import { Toggle } from '@/components/ui/Field';
@@ -17,6 +17,7 @@ import { cn } from '@/lib/cn';
 const WHERE: Record<string, string> = {
   'claude-code': '~/.claude/projects',
   codex: '~/.codex/sessions',
+  'gemini-cli': '~/.gemini',
 };
 
 /**
@@ -45,6 +46,7 @@ export function Welcome() {
     return snap && snap.provider.status !== 'offline';
   });
   const foundCli = CLI_PROVIDERS.filter((id) => found.includes(id));
+  const foundHooks = HOOK_PROVIDERS.filter((id) => found.includes(id));
 
   const steps: Array<{ title: string; body: ReactNode }> = [
     {
@@ -65,7 +67,7 @@ export function Welcome() {
             . Click anywhere else or press Esc to put the panel away.
           </Row>
           <Row icon={<ShieldCheck size={16} strokeWidth={1.9} />} title="Stays on this machine">
-            It reads the session files Claude Code and Codex keep on your computer, and what the
+            It reads the session files Claude Code, Codex and Gemini CLI keep on your computer, and what the
             optional browser extension reports. No sign-in, no API keys, and your activity is
             never sent anywhere.
           </Row>
@@ -79,7 +81,7 @@ export function Welcome() {
           <p className="t-body max-w-[52ch] text-text-2">
             {foundCli.length > 0
               ? 'Coding agents found on this computer. Turn off any you do not want shown.'
-              : 'Install Claude Code or Codex and run it once: it appears here by itself. Or connect your browser below.'}
+              : 'Install Claude Code, Codex or Gemini CLI and run it once: it appears here by itself. Or connect your browser below.'}
           </p>
           <div className="space-y-2">
             {CLI_PROVIDERS.map((id) => {
@@ -116,12 +118,12 @@ export function Welcome() {
               );
             })}
           </div>
-          {foundCli.length > 0 && isTauri() && (
+          {foundHooks.length > 0 && isTauri() && (
             <div className="rounded-lg bg-card py-1.5">
               <p className="t-caption px-4 pt-2 text-text-2">
                 Optional: connect their own alerts, so you hear the moment one needs you or finishes.
               </p>
-              {foundCli.map((id) => (
+              {foundHooks.map((id) => (
                 <HookConnect key={id} id={id} />
               ))}
             </div>

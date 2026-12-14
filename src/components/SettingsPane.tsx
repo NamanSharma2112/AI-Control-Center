@@ -3,7 +3,7 @@ import { ArrowLeft, ShieldCheck, Trash2 } from 'lucide-react';
 import { useSettings, PANEL_WIDTH } from '@/store/settings';
 import type { EdgeSide, IslandMode, MotionIntensity, RetentionDays, ThemeMode } from '@/store/settings';
 import { useApp } from '@/store/app';
-import { CLI_PROVIDERS, PROVIDER_IDS } from '@/providers/registry';
+import { HOOK_PROVIDERS, PROVIDER_IDS } from '@/providers/registry';
 import { CATEGORIES } from '@/lib/categories';
 import { Field, Segmented, Slider, Toggle } from '@/components/ui/Field';
 import { ShortcutRecorder } from './ShortcutRecorder';
@@ -210,7 +210,7 @@ export function SettingsPane() {
                 Connect each agent's own notifications, so "Needs you" and "Finished" are exact
                 and instant rather than guessed from silence.
               </p>
-              {CLI_PROVIDERS.map((id) => (
+              {HOOK_PROVIDERS.map((id) => (
                 <HookConnect key={id} id={id} />
               ))}
             </Group>

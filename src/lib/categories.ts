@@ -1,4 +1,13 @@
-import { Asterisk, Bot, Braces, MessageCircle, MessagesSquare, Sparkles, type LucideIcon } from 'lucide-react';
+import {
+  Asterisk,
+  Bot,
+  Braces,
+  Diamond,
+  MessageCircle,
+  MessagesSquare,
+  Sparkles,
+  type LucideIcon,
+} from 'lucide-react';
 import type { ProviderId } from '@/types/domain';
 
 /**
@@ -38,6 +47,14 @@ export const CATEGORIES: Record<CategoryId, Category> = {
     text: 'text-codex',
     bg: 'bg-codex',
     color: 'var(--cat-codex)',
+  },
+  'gemini-cli': {
+    id: 'gemini-cli',
+    label: 'Gemini CLI',
+    icon: Diamond,
+    text: 'text-geminicli',
+    bg: 'bg-geminicli',
+    color: 'var(--cat-geminicli)',
   },
   chatgpt: {
     id: 'chatgpt',

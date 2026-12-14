@@ -7,8 +7,8 @@ desktop, in about two seconds:
 2. **What are my AI agents doing right now?**
 3. **What have my agents been doing recently?**
 
-It covers coding agents on your computer (**Claude Code**, **Codex**) and chats
-in your browser (**ChatGPT**, **Claude**, **Gemini**), live.
+It covers coding agents on your computer (**Claude Code**, **Codex**, **Gemini
+CLI**) and chats in your browser (**ChatGPT**, **Claude**, **Gemini**), live.
 
 A small island at the top centre of your screen, with a ghost that shows how
 your agents are doing (thinking, working, waiting on you, stuck, done), says the
@@ -127,15 +127,19 @@ cd src-tauri && cargo test && cargo clippy
 
 Open the panel and press the plug button (or **Settings → Connections**).
 
-**Coding agents on this computer.** Claude Code and Codex connect by
-themselves: run one once and it appears, live. The Connections screen shows
-where the app is looking and how many sessions it found. If a CLI keeps its
-files somewhere else (inside WSL on Windows, for example
-`\\wsl.localhost\Ubuntu\home\you\.claude`), choose **Use a folder** and paste
-its path. `CLAUDE_CONFIG_DIR` and `CODEX_HOME` are honoured too.
+**Coding agents on this computer connect by themselves.** Install the app and
+Claude Code, Codex and Gemini CLI appear as soon as you have run them once,
+live, with nothing to set up. On Windows the app also finds them inside WSL
+(it looks in running distributions only, so it never starts one). The
+Connections screen shows where the app is looking and how many sessions it
+found. If a CLI keeps its files somewhere else, choose **Use a folder** and
+paste its path. `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and `GEMINI_CLI_HOME` are
+honoured too.
 
-**Chats in your browser.** ChatGPT, Claude.ai and Gemini need the companion
-extension (Chrome, Edge, Brave and other Chromium browsers):
+**Chats in your browser need one manual step.** Browsers only let an app
+install an extension silently when it comes from their store, so ChatGPT,
+Claude.ai and Gemini in the browser need the companion extension added once
+(Chrome, Edge, Brave and other Chromium browsers):
 
 1. In Connections, press **Get the extension**. The app puts it in
    *Documents › AI Control Center › browser-extension* and opens that folder.
@@ -155,6 +159,7 @@ when a site says you have hit its limit (with the reset time it gives).
 |---|---|
 | Claude Code | `~/.claude/projects/**/*.jsonl` (or your folder, or `$CLAUDE_CONFIG_DIR`) |
 | Codex | `~/.codex/sessions/**/*.jsonl` (or your folder, or `$CODEX_HOME`) |
+| Gemini CLI | `~/.gemini/tmp/*/chats/*.jsonl` (or your folder, or `$GEMINI_CLI_HOME/.gemini`) |
 | ChatGPT, Claude, Gemini | the browser extension, over `127.0.0.1` only |
 
 The CLIs keep their own session history on disk as newline-delimited JSON; the

@@ -1,10 +1,11 @@
 import type { ProviderAdapter } from './ProviderAdapter';
-import type { CliProviderId, ProviderId } from '@/types/domain';
+import type { CliProviderId, HookProviderId, ProviderId } from '@/types/domain';
 import {
   mockChatGptProvider,
   mockClaudeProvider,
   mockClaudeWebProvider,
   mockCodexProvider,
+  mockGeminiCliProvider,
   mockGeminiProvider,
 } from './mock/mockAdapter';
 import {
@@ -12,6 +13,7 @@ import {
   localClaudeProvider,
   localClaudeWebProvider,
   localCodexProvider,
+  localGeminiCliProvider,
   localGeminiProvider,
 } from './local/localAdapters';
 
@@ -26,6 +28,7 @@ export type AdapterMode = 'live' | 'mock';
 const LIVE: Record<ProviderId, ProviderAdapter> = {
   codex: localCodexProvider,
   'claude-code': localClaudeProvider,
+  'gemini-cli': localGeminiCliProvider,
   chatgpt: localChatGptProvider,
   'claude-web': localClaudeWebProvider,
   gemini: localGeminiProvider,
@@ -34,15 +37,25 @@ const LIVE: Record<ProviderId, ProviderAdapter> = {
 const MOCK: Record<ProviderId, ProviderAdapter> = {
   codex: mockCodexProvider,
   'claude-code': mockClaudeProvider,
+  'gemini-cli': mockGeminiCliProvider,
   chatgpt: mockChatGptProvider,
   'claude-web': mockClaudeWebProvider,
   gemini: mockGeminiProvider,
 };
 
-export const PROVIDER_IDS: ProviderId[] = ['codex', 'claude-code', 'chatgpt', 'claude-web', 'gemini'];
+export const PROVIDER_IDS: ProviderId[] = [
+  'codex',
+  'claude-code',
+  'gemini-cli',
+  'chatgpt',
+  'claude-web',
+  'gemini',
+];
 
 /** Coding agents, read from this computer's CLI folders. */
-export const CLI_PROVIDERS: CliProviderId[] = ['claude-code', 'codex'];
+export const CLI_PROVIDERS: CliProviderId[] = ['claude-code', 'codex', 'gemini-cli'];
+/** Coding agents whose own notifications the app can connect. */
+export const HOOK_PROVIDERS: HookProviderId[] = ['claude-code', 'codex'];
 /** Chat sites, seen through the browser extension. */
 export const BROWSER_PROVIDERS: ProviderId[] = ['chatgpt', 'claude-web', 'gemini'];
 
@@ -58,6 +71,7 @@ export function getAdapters(mode: AdapterMode): ProviderAdapter[] {
 export const PROVIDER_NAMES: Record<ProviderId, string> = {
   codex: 'Codex',
   'claude-code': 'Claude Code',
+  'gemini-cli': 'Gemini CLI',
   chatgpt: 'ChatGPT',
   'claude-web': 'Claude',
   gemini: 'Gemini',

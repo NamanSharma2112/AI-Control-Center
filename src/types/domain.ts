@@ -9,9 +9,17 @@
 /** Stable id of a provider the app knows how to talk to. */
 /** Coding agents read from this computer, and chat sites seen through the
  * browser extension. */
-export type ProviderId = 'codex' | 'claude-code' | 'chatgpt' | 'claude-web' | 'gemini';
+export type ProviderId =
+  | 'codex'
+  | 'claude-code'
+  | 'gemini-cli'
+  | 'chatgpt'
+  | 'claude-web'
+  | 'gemini';
 /** The coding agents whose CLI folders the app reads. */
-export type CliProviderId = 'claude-code' | 'codex';
+export type CliProviderId = 'claude-code' | 'codex' | 'gemini-cli';
+/** The coding agents whose own notifications the app can hook into. */
+export type HookProviderId = 'claude-code' | 'codex';
 
 /**
  * Where a value came from. This is load-bearing, not metadata: a number the

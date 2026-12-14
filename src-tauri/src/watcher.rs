@@ -87,11 +87,20 @@ pub fn start(app: AppHandle) {
         // This thread owns the debouncer for the life of the app (it stops
         // watching when dropped), and delivers any held change once its
         // interval has passed.
+        let mut ticks: u64 = 0;
         loop {
             std::thread::sleep(ISLAND_INTERVAL);
+            ticks += 1;
             // A CLI installed after launch, or a folder chosen in Settings,
             // is watched as soon as it exists.
-            for root in providers::watch_roots() {
+            let roots = providers::watch_roots();
+            // A folder inside WSL is a network path, which may not report
+            // its changes: look again every few ticks instead.
+            let networked = roots.iter().any(|r| r.to_string_lossy().starts_with(r"\\"));
+            if networked && ticks % 4 == 0 {
+                let _ = handle.emit("provider://changed", ());
+            }
+            for root in roots {
                 if !watched.contains(&root)
                     && debouncer
                         .watcher()

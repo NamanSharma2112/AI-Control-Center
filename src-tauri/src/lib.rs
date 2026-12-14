@@ -110,6 +110,12 @@ pub fn run() {
             let browser_bridge = Arc::new(bridge::Bridge::new());
             app.manage(browser_bridge.clone());
             bridge::start(handle.clone(), browser_bridge);
+
+            // Agents installed inside WSL on Windows are found by themselves.
+            let wsl_handle = handle.clone();
+            providers::wsl::start(move || {
+                let _ = tauri::Emitter::emit(&wsl_handle, "provider://changed", ());
+            });
             island::start_hover_watch(handle.clone(), island_state);
 
             tray::build(&handle)?;

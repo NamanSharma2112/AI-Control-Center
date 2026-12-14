@@ -60,6 +60,7 @@ impl AppState {
             "chatgpt" => 80,
             "claude-web" => 45,
             "gemini" => 100,
+            "gemini-cli" => 1_000,
             _ => 2_000_000,
         };
         let Ok(Some(json)) = self.db.load_settings() else {

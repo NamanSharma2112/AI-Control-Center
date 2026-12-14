@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { ProviderId } from '@/types/domain';
+import type { CliProviderId, ProviderId } from '@/types/domain';
 import { invokeSafe, isTauri } from '@/lib/tauri';
 
 export type EdgeSide = 'left' | 'right';
@@ -31,7 +31,7 @@ export interface Settings {
   /** Locally-set ceilings used to express usage as a percentage. */
   caps: Record<ProviderId, number>;
   /** Where to find each CLI's state; empty means its usual folder. */
-  folders: Record<'claude-code' | 'codex', string>;
+  folders: Record<CliProviderId, string>;
 
   // Notifications
   notifyUsageThreshold: number;
@@ -63,11 +63,26 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   islandMode: 'always',
 
-  connected: { codex: true, 'claude-code': true, chatgpt: true, 'claude-web': true, gemini: true },
+  connected: {
+    codex: true,
+    'claude-code': true,
+    'gemini-cli': true,
+    chatgpt: true,
+    'claude-web': true,
+    gemini: true,
+  },
   // Browser sites publish no limits: these are rough message counts per
   // window, which the user can correct in Settings.
-  caps: { codex: 1500, 'claude-code': 2_000_000, chatgpt: 80, 'claude-web': 45, gemini: 100 },
-  folders: { 'claude-code': '', codex: '' },
+  // Gemini CLI's free tier allows 1,000 model requests a day.
+  caps: {
+    codex: 1500,
+    'claude-code': 2_000_000,
+    'gemini-cli': 1000,
+    chatgpt: 80,
+    'claude-web': 45,
+    gemini: 100,
+  },
+  folders: { 'claude-code': '', codex: '', 'gemini-cli': '' },
 
   notifyUsageThreshold: 25,
   notifyOnUsage: true,

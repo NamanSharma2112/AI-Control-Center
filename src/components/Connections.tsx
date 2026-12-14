@@ -15,7 +15,7 @@ import type { CliProviderId, ProviderId } from '@/types/domain';
 interface SourceInfo {
   id: CliProviderId;
   folder: string | null;
-  origin: 'custom' | 'env' | 'default' | null;
+  origin: 'custom' | 'env' | 'wsl' | 'default' | null;
   found: boolean;
   sessions: number;
 }
@@ -36,11 +36,13 @@ interface BridgeStatus {
 const ENV_VAR: Record<CliProviderId, string> = {
   'claude-code': 'CLAUDE_CONFIG_DIR',
   codex: 'CODEX_HOME',
+  'gemini-cli': 'GEMINI_CLI_HOME',
 };
 
 const USUAL_FOLDER: Record<CliProviderId, string> = {
   'claude-code': '~/.claude',
   codex: '~/.codex',
+  'gemini-cli': '~/.gemini',
 };
 
 /** Re-reads what the app can see whenever something changes. */
@@ -129,7 +131,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Claude Code and Codex: found or not, where, and a folder of your own. */
+/** Claude Code, Codex and Gemini CLI: found or not, where, and a folder of your own. */
 export function CliSources() {
   const { sources, rescan } = useSources();
   return (
@@ -163,7 +165,9 @@ function CliSource({ id, info, onChanged }: { id: CliProviderId; info: SourceInf
       ? 'your folder'
       : info?.origin === 'env'
         ? ENV_VAR[id]
-        : 'its usual folder';
+        : info?.origin === 'wsl'
+          ? 'WSL'
+          : 'its usual folder';
 
   return (
     <div className="px-4 py-3">
@@ -196,8 +200,8 @@ function CliSource({ id, info, onChanged }: { id: CliProviderId; info: SourceInf
           )}
           {info && !info.found && !editing && (
             <p className="t-caption mt-1.5 text-text-2">
-              Run {cat.label} once and it connects by itself. Using it somewhere else, such as inside
-              WSL? Point the app at its folder.
+              Run {cat.label} once and it connects by itself (on Windows, inside WSL too). Keep it
+              somewhere else? Point the app at its folder.
             </p>
           )}
         </div>
@@ -227,7 +231,7 @@ function CliSource({ id, info, onChanged }: { id: CliProviderId; info: SourceInf
             autoFocus
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder={id === 'claude-code' ? '\\\\wsl.localhost\\Ubuntu\\home\\you\\.claude' : '~/.codex'}
+            placeholder={`${USUAL_FOLDER[id]}  or  \\\\wsl.localhost\\Ubuntu\\home\\you\\${USUAL_FOLDER[id].slice(2)}`}
             aria-label={`${cat.label} folder`}
             className="t-mono min-w-0 flex-1 rounded-md border border-rule-strong bg-panel px-2.5 py-1.5 text-[12px] text-text-1 outline-none focus:border-focus"
           />

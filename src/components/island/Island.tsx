@@ -380,7 +380,7 @@ function Agents({
   if (agents.length === 0) {
     return (
       <p className="t-caption rounded-xl bg-white/[0.05] px-3 py-3 text-white/55">
-        No agents running. Start Claude Code or Codex and they appear here.
+        No agents running. Start Claude Code, Codex or Gemini CLI and they appear here.
       </p>
     );
   }

@@ -76,6 +76,7 @@ function offlineAdapter(id: ProviderId, name: string): ProviderAdapter {
     getRecentActivity: async () => [],
   };
 }
+export const mockGeminiCliProvider = offlineAdapter('gemini-cli', 'Gemini CLI');
 export const mockChatGptProvider = offlineAdapter('chatgpt', 'ChatGPT');
 export const mockClaudeWebProvider = offlineAdapter('claude-web', 'Claude');
 export const mockGeminiProvider = offlineAdapter('gemini', 'Gemini');

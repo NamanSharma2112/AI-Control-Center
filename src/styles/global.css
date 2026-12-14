@@ -31,6 +31,7 @@
   --color-claude: var(--cat-claude);
   --color-codex: var(--cat-codex);
   --color-agents: var(--cat-agents);
+  --color-geminicli: var(--cat-geminicli);
   --color-chatgpt: var(--cat-chatgpt);
   --color-claudeweb: var(--cat-claudeweb);
   --color-gemini: var(--cat-gemini);

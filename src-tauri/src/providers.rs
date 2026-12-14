@@ -191,10 +191,14 @@ pub struct RateWindow {
     minutes: Option<i64>,
 }
 
+mod gemini;
+pub mod wsl;
+
 pub fn read_provider_state(provider: &str, cap: i64) -> LocalProviderStateDto {
     match provider {
         "claude-code" => read_cli_state(ClaudeCode, cap),
         "codex" => read_cli_state(Codex, cap),
+        "gemini-cli" => gemini::read_state(cap),
         other => LocalProviderStateDto::unavailable(&format!("Unknown provider \"{other}\".")),
     }
 }
@@ -799,19 +803,49 @@ fn read_cli_state<L: CliLayout>(layout: L, cap: i64) -> LocalProviderStateDto {
     }
 
     let now = now_ms();
-    let files = collect_recent_jsonl(&sessions_dir, now);
-
-    let mut sessions = Vec::new();
-    let mut activities = Vec::new();
     // Every counted use from the last two windows, to find the current one.
     let since = now - 2 * layout.window_ms();
+    let scans = collect_recent_jsonl(&sessions_dir, now)
+        .into_iter()
+        .filter_map(|(path, modified)| {
+            scan_session(&path, &layout, since).map(|scan| (path, modified, scan))
+        })
+        .collect();
+    assemble_state(
+        &UsageShape {
+            provider: layout.id(),
+            unit: layout.unit(),
+            window: layout.window(),
+            window_ms: layout.window_ms(),
+        },
+        scans,
+        cap,
+        now,
+    )
+}
+
+/// How a provider's usage is counted and labelled.
+pub(crate) struct UsageShape {
+    pub provider: &'static str,
+    pub unit: &'static str,
+    pub window: &'static str,
+    pub window_ms: i64,
+}
+
+/// Turns scanned transcripts into what the panel shows. Shared by every CLI,
+/// so a session reads the same way whichever agent wrote it.
+pub(crate) fn assemble_state(
+    shape: &UsageShape,
+    scans: Vec<(PathBuf, i64, SessionScan)>,
+    cap: i64,
+    now: i64,
+) -> LocalProviderStateDto {
+    let mut sessions = Vec::new();
+    let mut activities = Vec::new();
     let mut uses: Vec<(i64, i64)> = Vec::new();
     let mut reported: Option<(i64, Vec<RateWindow>)> = None;
 
-    for (path, modified) in files {
-        let Some(scan) = scan_session(&path, &layout, since) else {
-            continue;
-        };
+    for (path, modified, scan) in scans {
         uses.extend(scan.uses.iter().copied());
         if let Some((ts, windows)) = &scan.rate_limits {
             if reported.as_ref().is_none_or(|(prev, _)| ts > prev) {
@@ -831,11 +865,13 @@ fn read_cli_state<L: CliLayout>(layout: L, cap: i64) -> LocalProviderStateDto {
             .cwd
             .clone()
             .unwrap_or_else(|| decode_project_dir(&path));
-        let project = Path::new(&project_path)
-            .file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or("unknown")
-            .to_string();
+        let project = scan.project.clone().unwrap_or_else(|| {
+            Path::new(&project_path)
+                .file_name()
+                .and_then(|s| s.to_str())
+                .unwrap_or("unknown")
+                .to_string()
+        });
 
         let merged = merge_runs(&scan.steps);
         let files_changed = count_files(&scan.steps);
@@ -889,12 +925,12 @@ fn read_cli_state<L: CliLayout>(layout: L, cap: i64) -> LocalProviderStateDto {
             turn_ended: scan.turn_ended,
             pending_tool: scan.pending_tool,
             stuck: detect_stuck(&scan.outcomes),
-            hook: None,
+            hook: scan.exact.clone(),
         });
     }
 
     sessions.sort_by_key(|s| std::cmp::Reverse(s.last_activity_at));
-    attach_hook_events(layout.id(), &mut sessions, &crate::hooks::read_events());
+    attach_hook_events(shape.provider, &mut sessions, &crate::hooks::read_events());
     activities.sort_by_key(|a| std::cmp::Reverse(a.timestamp));
     activities.truncate(MAX_ACTIVITIES);
 
@@ -917,7 +953,7 @@ fn read_cli_state<L: CliLayout>(layout: L, cap: i64) -> LocalProviderStateDto {
                 used: 0,
                 cap: cap.max(1),
                 reset_at: live.and_then(|w| w.resets_at),
-                unit: layout.unit().to_string(),
+                unit: shape.unit.to_string(),
                 window: match live.and_then(|w| w.minutes) {
                     Some(m) if m > 24 * 60 => "weekly",
                     _ => "session",
@@ -928,13 +964,13 @@ fn read_cli_state<L: CliLayout>(layout: L, cap: i64) -> LocalProviderStateDto {
             }
         }
         None => {
-            let window = current_window(uses, layout.window_ms(), now);
+            let window = current_window(uses, shape.window_ms, now);
             LocalUsageDto {
                 used: window.map_or(0, |(_, used)| used),
                 cap: cap.max(1),
-                reset_at: window.map(|(start, _)| start + layout.window_ms()),
-                unit: layout.unit().to_string(),
-                window: layout.window().to_string(),
+                reset_at: window.map(|(start, _)| start + shape.window_ms),
+                unit: shape.unit.to_string(),
+                window: shape.window.to_string(),
                 used_percent: None,
                 source: "local".to_string(),
             }
@@ -1064,7 +1100,8 @@ fn attach_hook_events(
     }
 }
 
-struct SessionScan {
+#[derive(Default)]
+pub(crate) struct SessionScan {
     session_id: Option<String>,
     first_ts: Option<i64>,
     last_ts: Option<i64>,
@@ -1081,6 +1118,11 @@ struct SessionScan {
     outcomes: Vec<(String, bool)>,
     /// The newest rate-limit report and when it was made.
     rate_limits: Option<(i64, Vec<RateWindow>)>,
+    /// A display name for a project with no folder the app can open.
+    project: Option<String>,
+    /// State the transcript itself states exactly (Gemini CLI records a tool
+    /// call awaiting approval as such), rather than one inferred from timing.
+    exact: Option<HookStateDto>,
 }
 
 /// Reads the head of a transcript for its origin, and the tail for what is
@@ -1104,6 +1146,8 @@ fn scan_session<L: CliLayout>(path: &Path, layout: &L, window_start: i64) -> Opt
         pending_tool: false,
         outcomes: Vec::new(),
         rate_limits: None,
+        project: None,
+        exact: None,
     };
     let mut calls: std::collections::HashMap<String, String> = std::collections::HashMap::new();
 
@@ -1349,6 +1393,7 @@ fn cli_root_with_origin(provider: &str) -> Option<(PathBuf, &'static str)> {
     let (env_var, default_dir, sessions) = match provider {
         "claude-code" => ("CLAUDE_CONFIG_DIR", ".claude", "projects"),
         "codex" => ("CODEX_HOME", ".codex", "sessions"),
+        "gemini-cli" => ("GEMINI_CLI_HOME", ".gemini", "tmp"),
         _ => return None,
     };
     let custom = FOLDERS
@@ -1360,9 +1405,20 @@ fn cli_root_with_origin(provider: &str) -> Option<(PathBuf, &'static str)> {
     let (path, origin) = if let Some(custom) = custom {
         (expand_home(&custom), "custom")
     } else if let Some(env) = std::env::var_os(env_var).filter(|v| !v.is_empty()) {
-        (PathBuf::from(env), "env")
+        // GEMINI_CLI_HOME names the home folder that holds `.gemini`; the
+        // other two name the state folder itself.
+        if provider == "gemini-cli" {
+            (PathBuf::from(env).join(default_dir), "env")
+        } else {
+            (PathBuf::from(env), "env")
+        }
     } else {
-        (dirs::home_dir()?.join(default_dir), "default")
+        let usual = dirs::home_dir()?.join(default_dir);
+        // Not on Windows itself, but found inside WSL: read it from there.
+        match wsl::found(provider).filter(|_| !usual.join(sessions).exists()) {
+            Some(in_wsl) => (in_wsl, "wsl"),
+            None => (usual, "default"),
+        }
     };
     // Pointing at the sessions folder itself means its parent.
     let path = if path.file_name().is_some_and(|n| n == sessions) && !path.join(sessions).exists() {
@@ -1388,11 +1444,15 @@ fn expand_home(path: &str) -> PathBuf {
 
 /// Directories to watch for change, so refreshes are event-driven.
 pub fn watch_roots() -> Vec<PathBuf> {
-    [("claude-code", "projects"), ("codex", "sessions")]
-        .iter()
-        .filter_map(|(id, sessions)| Some(cli_root(id)?.join(sessions)))
-        .filter(|p| p.exists())
-        .collect()
+    [
+        ("claude-code", "projects"),
+        ("codex", "sessions"),
+        ("gemini-cli", "tmp"),
+    ]
+    .iter()
+    .filter_map(|(id, sessions)| Some(cli_root(id)?.join(sessions)))
+    .filter(|p| p.exists())
+    .collect()
 }
 
 /// What the Connections screen shows for a CLI: where the app is looking,
@@ -1410,25 +1470,29 @@ pub struct SourceInfo {
 }
 
 pub fn detect_sources() -> Vec<SourceInfo> {
-    [("claude-code", "projects"), ("codex", "sessions")]
-        .iter()
-        .map(|(id, sessions_dir)| {
-            let resolved = cli_root_with_origin(id);
-            let sessions = resolved
+    [
+        ("claude-code", "projects"),
+        ("codex", "sessions"),
+        ("gemini-cli", "tmp"),
+    ]
+    .iter()
+    .map(|(id, sessions_dir)| {
+        let resolved = cli_root_with_origin(id);
+        let sessions = resolved
+            .as_ref()
+            .map(|(root, _)| count_jsonl(&root.join(sessions_dir), 4, 5_000))
+            .unwrap_or(0);
+        SourceInfo {
+            id: id.to_string(),
+            folder: resolved.as_ref().map(|(p, _)| p.display().to_string()),
+            origin: resolved.as_ref().map(|(_, o)| o.to_string()),
+            found: resolved
                 .as_ref()
-                .map(|(root, _)| count_jsonl(&root.join(sessions_dir), 4, 5_000))
-                .unwrap_or(0);
-            SourceInfo {
-                id: id.to_string(),
-                folder: resolved.as_ref().map(|(p, _)| p.display().to_string()),
-                origin: resolved.as_ref().map(|(_, o)| o.to_string()),
-                found: resolved
-                    .as_ref()
-                    .is_some_and(|(p, _)| p.join(sessions_dir).exists()),
-                sessions,
-            }
-        })
-        .collect()
+                .is_some_and(|(p, _)| p.join(sessions_dir).exists()),
+            sessions,
+        }
+    })
+    .collect()
 }
 
 /// Counts `.jsonl` files under `dir`, `depth` levels down, stopping at `cap`.

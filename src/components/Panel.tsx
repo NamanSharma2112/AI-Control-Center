@@ -323,7 +323,7 @@ function ConnectCard({ onConnect }: { onConnect: () => void }) {
         <p className="t-label text-text-2">Live data</p>
         <h2 className="t-title mt-2 text-text-1">Connect your AI</h2>
         <p className="t-body mt-2 max-w-[38ch] text-text-2">
-          Nothing is connected yet. Add Claude Code or Codex on this computer, or ChatGPT, Claude and
+          Nothing is connected yet. Add Claude Code, Codex or Gemini CLI on this computer, or ChatGPT, Claude and
           Gemini in your browser, and their activity shows up here live.
         </p>
       </div>

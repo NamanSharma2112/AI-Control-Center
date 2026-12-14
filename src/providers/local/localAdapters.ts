@@ -243,6 +243,7 @@ function asLimitWindow(raw: string): LimitWindow {
 
 export const localCodexProvider = createLocalAdapter('codex', 'Codex');
 export const localClaudeProvider = createLocalAdapter('claude-code', 'Claude Code');
+export const localGeminiCliProvider = createLocalAdapter('gemini-cli', 'Gemini CLI');
 // The browser sites come through the same command: the app answers for them
 // from what the browser extension reported.
 export const localChatGptProvider = createLocalAdapter('chatgpt', 'ChatGPT');
